@@ -1,0 +1,361 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered marketplace user account and role state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["customer", "provider", "admin"] },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "savedProviderIds": { "type": "array" },
+        "isSuspended": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "role", "city", "area", "isSuspended", "createdAt", "updatedAt"]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Isolated PII contact information for a user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "defaultAddress": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "ServiceCategory": {
+      "title": "ServiceCategory",
+      "description": "Home service category managed by administrators.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "startingPricePkr": { "type": "number" },
+        "iconName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "description", "startingPricePkr", "iconName", "isActive", "sortOrder", "createdAt"]
+    },
+    "ProviderProfile": {
+      "title": "ProviderProfile",
+      "description": "Public service provider marketplace profile without sensitive CNIC PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "photoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "headline": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "bio": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "primaryCategory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "categoryIds": { "type": "array" },
+        "skills": { "type": "array" },
+        "experienceYears": { "type": "number" },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "areas": { "type": "array" },
+        "workingHours": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "availableDays": { "type": "array" },
+        "isAvailable": { "type": "boolean" },
+        "pricingType": { "type": "string", "enum": ["fixed", "hourly", "inspection"] },
+        "fixedPricePkr": { "type": "number" },
+        "hourlyRatePkr": { "type": "number" },
+        "inspectionFeePkr": { "type": "number" },
+        "startingPricePkr": { "type": "number" },
+        "verificationStatus": { "type": "string", "enum": ["Pending Verification", "Verified", "Rejected", "Suspended"] },
+        "ratingAvg": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "completedJobs": { "type": "number" },
+        "loginEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 24 },
+        "demoCode": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "fullName", "headline", "bio", "primaryCategory", "categoryIds",
+        "skills", "experienceYears", "city", "areas", "workingHours", "availableDays",
+        "isAvailable", "pricingType", "startingPricePkr", "verificationStatus",
+        "ratingAvg", "reviewCount", "completedJobs", "createdAt", "updatedAt"
+      ]
+    },
+    "ProviderVerification": {
+      "title": "ProviderVerification",
+      "description": "Confidential CNIC and background verification record accessible only to provider owner and admins.",
+      "type": "object",
+      "properties": {
+        "providerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cnicNumber": { "type": "string", "minLength": 13, "maxLength": 20 },
+        "cnicIssuanceYear": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "cnicFrontImageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "cnicBackImageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "residentialAddress": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "contactPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "status": { "type": "string", "enum": ["Pending Verification", "Verified", "Rejected", "Suspended"] },
+        "adminNotes": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["providerId", "cnicNumber", "cnicIssuanceYear", "residentialAddress", "contactPhone", "status", "submittedAt"]
+    },
+    "ProviderService": {
+      "title": "ProviderService",
+      "description": "Specific service offering with pricing mode published by a provider.",
+      "type": "object",
+      "properties": {
+        "providerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "pricingMode": { "type": "string", "enum": ["fixed", "hourly", "inspection", "custom_quote"] },
+        "pricePkr": { "type": "number" },
+        "durationMins": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["providerId", "categoryId", "title", "description", "pricingMode", "pricePkr", "durationMins", "isActive", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "End-to-end customer service booking, pricing, commission ledger, and payment verification.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "customerCity": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "customerArea": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "customerAddress": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "providerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "providerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "serviceTitle": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "scheduledDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "scheduledSlot": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "problemDescription": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "photoNote": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "videoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "videoFileName": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "requestType": { "type": "string", "enum": ["company_managed", "direct"] },
+        "pricingMode": { "type": "string", "enum": ["fixed", "hourly", "inspection", "custom_quote"] },
+        "estimatedPricePkr": { "type": "number" },
+        "quotedPricePkr": { "type": "number" },
+        "finalPricePkr": { "type": "number" },
+        "commissionRatePct": { "type": "number" },
+        "commissionAmountPkr": { "type": "number" },
+        "providerEarningsPkr": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Pending Review",
+            "Quote Sent",
+            "Customer Approved",
+            "Worker Assigned",
+            "Pending",
+            "Accepted",
+            "Rejected",
+            "In Progress",
+            "Completed",
+            "Cancelled",
+            "Disputed"
+          ]
+        },
+        "whatsappContacted": { "type": "boolean" },
+        "whatsappNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "assignedWorkerDetailsRevealed": { "type": "boolean" },
+        "assignedWorkerPhone": { "type": "string", "minLength": 0, "maxLength": 24 },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "Bank Transfer", "Easypaisa", "JazzCash"] },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Pending Verification", "Verified"] },
+        "paymentReference": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "cancellationReason": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "startedAt": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "completedAt": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "completionNote": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "statusHistory": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "customerId", "customerName", "customerPhone", "customerCity", "customerArea", "customerAddress",
+        "providerId", "providerName", "categoryId", "categoryName", "serviceTitle",
+        "scheduledDate", "scheduledSlot", "problemDescription", "pricingMode",
+        "estimatedPricePkr", "finalPricePkr", "commissionRatePct", "commissionAmountPkr", "providerEarningsPkr",
+        "status", "paymentMethod", "paymentStatus", "statusHistory", "createdAt", "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer rating and review strictly tied to a completed booking.",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "providerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "photoNote": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingId", "customerId", "customerName", "providerId", "categoryName", "rating", "comment", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app and WhatsApp-simulated notification for a recipient user.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "type": { "type": "string", "enum": ["booking", "payment", "verification", "review", "message", "dispute"] },
+        "relatedBookingId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "channel": { "type": "string", "enum": ["in_app", "whatsapp_simulated", "whatsapp_cloud"] },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientUid", "title", "message", "type", "channel", "isRead", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Booking-scoped customer and provider message.",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "senderRole": { "type": "string", "enum": ["customer", "provider", "admin"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingId", "senderUid", "senderName", "senderRole", "body", "createdAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Customer complaint or dispute record for admin resolution.",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "targetProviderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "category": { "type": "string", "enum": ["Complaint", "Dispute"] },
+        "status": { "type": "string", "enum": ["Open", "Investigating", "Resolved", "Dismissed"] },
+        "adminResolution": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingId", "reporterUid", "reporterName", "targetProviderId", "subject", "description", "category", "status", "createdAt", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global platform configuration including commission rate.",
+      "type": "object",
+      "properties": {
+        "commissionRatePct": { "type": "number" },
+        "supportEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "supportPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "whatsappEnabled": { "type": "boolean" },
+        "freshResetTag": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["commissionRatePct", "supportEmail", "supportPhone", "whatsappEnabled", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Super Admin role assignment record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Audit log entry for sensitive administrative and marketplace actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "targetType", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User account profiles and role settings."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Isolated user PII contact info (email, phone, address)."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ServiceCategory" },
+      "description": "Marketplace service categories."
+    },
+    "/providers/{providerId}": {
+      "schema": { "$ref": "#/entities/ProviderProfile" },
+      "description": "Public service provider profiles."
+    },
+    "/provider_verifications/{providerId}": {
+      "schema": { "$ref": "#/entities/ProviderVerification" },
+      "description": "Confidential CNIC verification records."
+    },
+    "/provider_services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ProviderService" },
+      "description": "Service packages and pricing defined by providers."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Service bookings, status history, commission ledger, and payments."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Verified customer reviews linked to completed bookings."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "In-app and simulated WhatsApp notifications."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Booking-scoped messages between customers and providers."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "Customer complaints and disputes."
+    },
+    "/platform_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Global marketplace commission and support settings."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Super Admin role assignment documents."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Marketplace audit logs."
+    }
+  }
+}

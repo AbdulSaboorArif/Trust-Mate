@@ -1,0 +1,8 @@
+{
+  "name": "KaamConnect Pakistan",
+  "description": "Trusted home services marketplace connecting homeowners and businesses across Pakistan with verified plumbers, electricians, AC technicians, cleaners, and skilled professionals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
