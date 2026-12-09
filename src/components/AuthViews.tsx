@@ -477,7 +477,7 @@ export function LoginPage({
                     required
                     value={workerPassword}
                     onChange={(e) => setWorkerPassword(e.target.value)}
-                    placeholder={`Password (demo: ${WORKER_DEMO_PASSCODE})`}
+                    placeholder={WORKER_DEMO_PASSCODE ? `Password (demo: ${WORKER_DEMO_PASSCODE})` : 'Password'}
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 pr-9 text-sm font-mono"
                   />
                   <button
@@ -564,7 +564,7 @@ export function LoginPage({
               ) : (
                 <div className="space-y-3 text-xs">
                   <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
-                    Sign in with <span className="font-mono font-semibold">{ADMIN_EMAIL}</span> to access Super Admin.
+                    Sign in with <span className="font-mono font-semibold">{ADMIN_EMAIL || 'the configured admin email'}</span> to access Super Admin.
                   </div>
                   <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-100 border border-slate-200">
                     <span className="font-mono text-[11px] text-slate-700 truncate">
@@ -598,9 +598,11 @@ export function LoginPage({
                 >
                   {busy ? 'Connecting...' : 'Sign In with Google (Admin)'}
                 </button>
-                <p className="text-[11px] text-slate-500 text-center">
-                  Owner account: <span className="font-mono">{ADMIN_EMAIL}</span>
-                </p>
+                {ADMIN_EMAIL && (
+                  <p className="text-[11px] text-slate-500 text-center">
+                    Owner account: <span className="font-mono">{ADMIN_EMAIL}</span>
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -612,7 +614,13 @@ export function LoginPage({
         <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs font-semibold text-slate-700">
-              Demo Passcode: <span className="font-mono text-teal-700">{WORKER_DEMO_PASSCODE}</span>
+              {WORKER_DEMO_PASSCODE ? (
+                <>
+                  Demo Passcode: <span className="font-mono text-teal-700">{WORKER_DEMO_PASSCODE}</span>
+                </>
+              ) : (
+                'Demo Worker Accounts'
+              )}
             </p>
             <div className="flex flex-wrap gap-2">
               <div className="relative">

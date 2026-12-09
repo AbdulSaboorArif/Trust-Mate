@@ -119,7 +119,7 @@ export const SEED_CATEGORIES: ServiceCategory[] = [
   },
 ];
 
-export const WORKER_DEMO_PASSCODE = 'Worker@2026';
+export const WORKER_DEMO_PASSCODE = (import.meta.env.VITE_WORKER_DEMO_PASSCODE || '').trim();
 
 export const SEED_PROVIDERS: ProviderProfile[] = [
   // 1. Plumbing (2 unique specialists)

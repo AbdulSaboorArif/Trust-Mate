@@ -19,7 +19,7 @@ fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
 fs.mkdirSync(IMAGE_UPLOAD_ROOT, { recursive: true });
 
 const RUNTIME_SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-const ADMIN_OWNER_EMAIL = 'abdulsaboorarif73@gmail.com';
+const ADMIN_OWNER_EMAIL = (process.env.ADMIN_EMAIL || process.env.VITE_ADMIN_EMAIL || '').trim();
 
 interface StoredAuthAccount {
   uid: string;
@@ -32,11 +32,14 @@ interface StoredAuthAccount {
 }
 
 function readFirebaseApiKey(): string {
+  const envKey = (process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || '').trim();
+  if (envKey) return envKey;
   try {
     const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    if (!fs.existsSync(cfgPath)) return '';
     const raw = fs.readFileSync(cfgPath, 'utf-8');
     const parsed = JSON.parse(raw) as { apiKey?: string };
-    return parsed.apiKey || '';
+    return (parsed.apiKey || '').trim();
   } catch {
     return '';
   }
@@ -95,7 +98,8 @@ async function verifyFirebaseAdminToken(authHeader: string | undefined): Promise
     };
     const user = data.users?.[0];
     return Boolean(
-      user?.email &&
+      ADMIN_OWNER_EMAIL &&
+        user?.email &&
         user.emailVerified &&
         user.email.toLowerCase() === ADMIN_OWNER_EMAIL.toLowerCase()
     );

@@ -956,9 +956,11 @@ export function AdminDashboard({
                 <h2 className="font-display text-lg font-bold text-slate-900">
                   Workers ({allProviders.length})
                 </h2>
-                <span className="text-xs text-slate-500 font-mono">
-                  Demo Passcode: {WORKER_DEMO_PASSCODE}
-                </span>
+                {WORKER_DEMO_PASSCODE && (
+                  <span className="text-xs text-slate-500 font-mono">
+                    Demo Passcode: {WORKER_DEMO_PASSCODE}
+                  </span>
+                )}
               </div>
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-200 text-slate-500">
@@ -1581,7 +1583,9 @@ export function AdminDashboard({
                 <h3 className="font-display text-base font-bold text-slate-900">Admins</h3>
                 <div className="divide-y divide-slate-100 text-xs">
                   <div className="py-2.5 flex items-center justify-between gap-4">
-                    <span className="font-semibold text-slate-900">{ADMIN_EMAIL}</span>
+                    <span className="font-semibold text-slate-900">
+                      {ADMIN_EMAIL || 'Configured Super Admin'}
+                    </span>
                     <span className="font-mono text-teal-700 font-semibold">Owner</span>
                   </div>
                   {adminsList.map((adm) => (

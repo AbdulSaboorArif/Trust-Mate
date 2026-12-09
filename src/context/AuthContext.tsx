@@ -69,9 +69,10 @@ function formatFirebaseAuthError(err: unknown, fallback: string): { message: str
     };
   }
   if (code === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
     return {
       code,
-      message: 'This app domain is not yet authorized in Firebase Authentication settings.',
+      message: `Domain "${host}" is not authorized in Firebase Authentication yet. Add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains.`,
     };
   }
   if (code === 'auth/network-request-failed') {
@@ -174,6 +175,121 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const LOCAL_AUTH_STORAGE_KEY = 'trustmate_local_accounts_v1';
+
+interface LocalAuthRecord {
+  uid: string;
+  email: string;
+  fullName: string;
+  role: 'customer' | 'provider';
+  salt: string;
+  passwordHash: string;
+  createdAt: string;
+}
+
+function readLocalAccounts(): LocalAuthRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as LocalAuthRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalAccounts(accounts: LocalAuthRecord[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(accounts));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+async function hashLocalPassword(password: string, salt: string): Promise<string> {
+  const bytes = new TextEncoder().encode(`${salt}:${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function registerCredentialsLocally(params: {
+  email: string;
+  password: string;
+  fullName: string;
+  role: 'customer' | 'provider';
+  uid?: string;
+}): Promise<{ ok: boolean; uid?: string; email?: string; error?: string }> {
+  const cleanEmail = params.email.trim().toLowerCase();
+  const accounts = readLocalAccounts();
+  const existing = accounts.find((a) => a.email === cleanEmail);
+
+  if (existing) {
+    const checkHash = await hashLocalPassword(params.password, existing.salt);
+    if (checkHash !== existing.passwordHash) {
+      return {
+        ok: false,
+        error: 'An account with this email already exists. Please sign in with your password.',
+      };
+    }
+    existing.uid = params.uid || existing.uid;
+    existing.fullName = params.fullName.trim().slice(0, 100);
+    existing.role = params.role;
+    writeLocalAccounts(accounts);
+    return { ok: true, uid: existing.uid, email: existing.email };
+  }
+
+  const salt = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const passwordHash = await hashLocalPassword(params.password, salt);
+  const uid =
+    params.uid ||
+    `${params.role === 'provider' ? 'prov' : 'cust'}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  accounts.push({
+    uid,
+    email: cleanEmail,
+    fullName: params.fullName.trim().slice(0, 100),
+    role: params.role,
+    salt,
+    passwordHash,
+    createdAt: new Date().toISOString(),
+  });
+  writeLocalAccounts(accounts);
+  return { ok: true, uid, email: cleanEmail };
+}
+
+async function loginCredentialsLocally(params: {
+  email: string;
+  password: string;
+}): Promise<{
+  ok: boolean;
+  account?: { uid: string; email: string; fullName: string; role: 'customer' | 'provider' };
+  error?: string;
+}> {
+  const cleanEmail = params.email.trim().toLowerCase();
+  const accounts = readLocalAccounts();
+  const found = accounts.find((a) => a.email === cleanEmail);
+  if (!found) {
+    return { ok: false, error: 'No registered credential account found for this email.' };
+  }
+  const checkHash = await hashLocalPassword(params.password, found.salt);
+  if (checkHash !== found.passwordHash) {
+    return { ok: false, error: 'Incorrect password for this email address.' };
+  }
+  return {
+    ok: true,
+    account: {
+      uid: found.uid,
+      email: found.email,
+      fullName: found.fullName,
+      role: found.role,
+    },
+  };
+}
+
 async function registerCredentialsOnServer(params: {
   email: string;
   password: string;
@@ -187,6 +303,10 @@ async function registerCredentialsOnServer(params: {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
     });
+    const isJson = resp.headers.get('content-type')?.includes('application/json');
+    if (resp.status === 404 || resp.status === 405 || !isJson) {
+      return await registerCredentialsLocally(params);
+    }
     const json = (await resp.json().catch(() => ({}))) as {
       account?: { uid: string; email: string; fullName: string; role: 'customer' | 'provider' };
       error?: string;
@@ -194,9 +314,10 @@ async function registerCredentialsOnServer(params: {
     if (!resp.ok || !json.account) {
       return { ok: false, error: json.error || 'Could not register email credentials.' };
     }
+    await registerCredentialsLocally({ ...params, uid: json.account.uid });
     return { ok: true, uid: json.account.uid, email: json.account.email };
   } catch {
-    return { ok: false, error: 'Unable to reach authentication server.' };
+    return await registerCredentialsLocally(params);
   }
 }
 
@@ -214,6 +335,10 @@ async function loginCredentialsOnServer(params: {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
     });
+    const isJson = resp.headers.get('content-type')?.includes('application/json');
+    if (resp.status === 404 || resp.status === 405 || !isJson) {
+      return await loginCredentialsLocally(params);
+    }
     const json = (await resp.json().catch(() => ({}))) as {
       account?: { uid: string; email: string; fullName: string; role: 'customer' | 'provider' };
       error?: string;
@@ -223,7 +348,7 @@ async function loginCredentialsOnServer(params: {
     }
     return { ok: true, account: json.account };
   } catch {
-    return { ok: false, error: 'Unable to reach authentication server.' };
+    return await loginCredentialsLocally(params);
   }
 }
 
@@ -255,7 +380,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isAdmin = Boolean(
     firebaseUser?.emailVerified &&
-      (firebaseUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() || hasAdminDoc)
+      ((ADMIN_EMAIL && firebaseUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) ||
+        hasAdminDoc)
   );
 
   const effectiveProviderUid = impersonatedProvider?.uid || firebaseUser?.uid || null;
@@ -362,7 +488,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setHasAdminDoc(grantedAdmin);
           setOwnProviderProfile(provDoc);
 
-          const isBootEmail = fbUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+          const isBootEmail = Boolean(
+            ADMIN_EMAIL && fbUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+          );
           const effectiveAdmin = Boolean(fbUser.emailVerified && (isBootEmail || grantedAdmin));
 
           let finalRole = user.role;
@@ -789,7 +917,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return {
             ok: false,
             needsAdminGoogle: true,
-            error: `Signed in as ${auth.currentUser?.email || firebaseUser?.email || 'another account'}. To switch into ${acc.email} during testing, connect the Admin Google session (${ADMIN_EMAIL}).`,
+            error: `Signed in as ${auth.currentUser?.email || firebaseUser?.email || 'another account'}. To switch into ${acc.email} during testing, connect the Admin Google session${ADMIN_EMAIL ? ` (${ADMIN_EMAIL})` : ''}.`,
           };
         }
       } finally {
@@ -843,16 +971,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { ok: true, role: 'customer', uid: acc.uid, customer: resolvedCustomer };
     }
 
-    // 2. Fallback check against the 20 pre-seeded Demo Workers (with Worker@2026 passcode)
+    // 2. Fallback check against demo workers when configured via VITE_WORKER_DEMO_PASSCODE
     const matchedDemo = params.providers.find(
       (p) => (p.loginEmail || '').toLowerCase() === cleanEmail
     );
     if (matchedDemo) {
       const expectedCode = matchedDemo.demoCode || WORKER_DEMO_PASSCODE;
-      if (cleanPassword.trim() !== expectedCode) {
+      if (!expectedCode || cleanPassword.trim() !== expectedCode) {
         return {
           ok: false,
-          error: `Incorrect password for ${matchedDemo.fullName}. Use the demo worker passcode: ${WORKER_DEMO_PASSCODE}`,
+          error: expectedCode
+            ? `Incorrect password for ${matchedDemo.fullName}. Use the demo worker passcode: ${expectedCode}`
+            : `No credential session stored in this browser for ${matchedDemo.fullName}. Please register or sign in with Google.`,
         };
       }
 
@@ -889,7 +1019,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return {
           ok: false,
           needsAdminGoogle: true,
-          error: `Signed in as ${currentFbUser.email || 'a standard user'}. To test live Firebase actions for ${matchedDemo.fullName} (${matchedDemo.loginEmail}), switch to the Admin Google session (${ADMIN_EMAIL}), or register your own Worker Email & Password.`,
+          error: `Signed in as ${currentFbUser.email || 'a standard user'}. To test live Firebase actions for ${matchedDemo.fullName} (${matchedDemo.loginEmail}), switch to the Admin Google session${ADMIN_EMAIL ? ` (${ADMIN_EMAIL})` : ''}, or register your own Worker Email & Password.`,
         };
       }
 

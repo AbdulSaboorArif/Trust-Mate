@@ -77,7 +77,7 @@ export async function ensureUserAccount(params: {
     const safeCity = clampStr(params.city, 'Karachi', 2, 60);
     const safeArea = clampStr(params.area, 'DHA', 2, 80);
     const safePhone = clampStr(params.phone, '+923000000000', 7, 24);
-    const isBootAdmin = safeEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    const isBootAdmin = Boolean(ADMIN_EMAIL) && safeEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
     try {
       const snap = await getDoc(userRef);
@@ -660,24 +660,35 @@ export async function uploadCnicCopyImage(
   const allowed = new Set(['jpg', 'jpeg', 'png', 'webp']);
   const ext = allowed.has(rawExt) ? rawExt : 'jpg';
 
-  const resp = await fetch('/api/uploads/image', {
-    method: 'POST',
-    headers: {
-      'Content-Type': file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg',
-      'X-File-Ext': ext,
-    },
-    body: file,
-  });
+  try {
+    const resp = await fetch('/api/uploads/image', {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg',
+        'X-File-Ext': ext,
+      },
+      body: file,
+    });
+    const isJson = resp.headers.get('content-type')?.includes('application/json');
+    if (resp.status === 404 || resp.status === 405 || !isJson) {
+      return { imageUrl: '', fileName: file.name.slice(0, 120) };
+    }
 
-  const json = (await resp.json().catch(() => ({}))) as {
-    imageUrl?: string;
-    fileName?: string;
-    error?: string;
-  };
-  if (!resp.ok || !json.imageUrl || !json.fileName) {
-    throw new Error(json.error || 'Unable to upload CNIC image.');
+    const json = (await resp.json().catch(() => ({}))) as {
+      imageUrl?: string;
+      fileName?: string;
+      error?: string;
+    };
+    if (!resp.ok || !json.imageUrl || !json.fileName) {
+      throw new Error(json.error || 'Unable to upload CNIC image.');
+    }
+    return { imageUrl: json.imageUrl, fileName: json.fileName };
+  } catch (err) {
+    if (err instanceof TypeError) {
+      return { imageUrl: '', fileName: file.name.slice(0, 120) };
+    }
+    throw err;
   }
-  return { imageUrl: json.imageUrl, fileName: json.fileName };
 }
 
 export async function registerOrUpdateProviderProfile(params: {
@@ -952,24 +963,35 @@ export async function uploadWorkVideo(file: File): Promise<{ videoUrl: string; f
   const allowed = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogg']);
   const ext = allowed.has(rawExt) ? rawExt : 'mp4';
 
-  const resp = await fetch('/api/uploads/video', {
-    method: 'POST',
-    headers: {
-      'Content-Type': file.type && file.type.startsWith('video/') ? file.type : 'video/mp4',
-      'X-File-Ext': ext,
-    },
-    body: file,
-  });
+  try {
+    const resp = await fetch('/api/uploads/video', {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type && file.type.startsWith('video/') ? file.type : 'video/mp4',
+        'X-File-Ext': ext,
+      },
+      body: file,
+    });
+    const isJson = resp.headers.get('content-type')?.includes('application/json');
+    if (resp.status === 404 || resp.status === 405 || !isJson) {
+      return { videoUrl: '', fileName: file.name.slice(0, 180) };
+    }
 
-  const json = (await resp.json().catch(() => ({}))) as {
-    videoUrl?: string;
-    fileName?: string;
-    error?: string;
-  };
-  if (!resp.ok || !json.videoUrl || !json.fileName) {
-    throw new Error(json.error || 'Unable to upload work video.');
+    const json = (await resp.json().catch(() => ({}))) as {
+      videoUrl?: string;
+      fileName?: string;
+      error?: string;
+    };
+    if (!resp.ok || !json.videoUrl || !json.fileName) {
+      throw new Error(json.error || 'Unable to upload work video.');
+    }
+    return { videoUrl: json.videoUrl, fileName: json.fileName };
+  } catch (err) {
+    if (err instanceof TypeError) {
+      return { videoUrl: '', fileName: file.name.slice(0, 180) };
+    }
+    throw err;
   }
-  return { videoUrl: json.videoUrl, fileName: json.fileName };
 }
 
 export function buildWhatsAppLink(phone: string, text: string): string {
@@ -1490,19 +1512,34 @@ export async function submitBookingPaymentReference(params: {
   method: PaymentMethod;
   referenceNumber: string;
 }) {
-  const resp = await fetch('/api/payments/submit-reference', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      bookingId: params.booking.id,
-      method: params.method,
-      referenceNumber: params.referenceNumber,
-      amountPkr: params.booking.finalPricePkr,
-    }),
-  });
-  const body = (await resp.json()) as { error?: string };
-  if (!resp.ok) {
-    throw new Error(body.error || 'Payment submission failed.');
+  if (params.method !== 'Cash' && params.referenceNumber.trim().length < 4) {
+    throw new Error(
+      'A valid transaction reference (minimum 4 characters) is required for digital or bank transfers.'
+    );
+  }
+
+  try {
+    const resp = await fetch('/api/payments/submit-reference', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        bookingId: params.booking.id,
+        method: params.method,
+        referenceNumber: params.referenceNumber,
+        amountPkr: params.booking.finalPricePkr,
+      }),
+    });
+    const isJson = resp.headers.get('content-type')?.includes('application/json');
+    if (resp.ok || resp.status === 404 || resp.status === 405 || !isJson) {
+      // Proceed with Firestore booking payment update when static host does not run Express backend
+    } else {
+      const body = (await resp.json().catch(() => ({}))) as { error?: string };
+      throw new Error(body.error || 'Payment submission failed.');
+    }
+  } catch (err) {
+    if (!(err instanceof TypeError)) {
+      throw err;
+    }
   }
 
   const nextHistory = [

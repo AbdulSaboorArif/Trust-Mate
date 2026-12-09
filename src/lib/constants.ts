@@ -1,4 +1,4 @@
-export const ADMIN_EMAIL = 'abdulsaboorarif73@gmail.com';
+export const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || '').trim();
 
 export const DEFAULT_COMMISSION_RATE_PCT = 20;
 
